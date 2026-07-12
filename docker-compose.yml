@@ -1,0 +1,14 @@
+﻿version: "3.9"
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: scalpscanner
+      POSTGRES_PASSWORD: scalpscanner
+      POSTGRES_DB: scalpscanner
+    ports:
+      - "5432:5432"
