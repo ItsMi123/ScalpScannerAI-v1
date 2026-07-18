@@ -26,11 +26,11 @@ BYBIT_API_SECRET = os.environ["BYBIT_API_SECRET"]
 SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "AVAXUSDT"]
 
 QTY = {
-    "BTCUSDT": 0.002,
-    "ETHUSDT": 0.02,
-    "SOLUSDT": 2.0,
-    "BNBUSDT": 0.2,
-    "AVAXUSDT": 2.0,
+    "BTCUSDT": 0.003,
+    "ETHUSDT": 0.03,
+    "SOLUSDT": 3.0,
+    "BNBUSDT": 0.3,
+    "AVAXUSDT": 3.0,
 }
 
 cooldowns = {sym: 0 for sym in SYMBOLS}
