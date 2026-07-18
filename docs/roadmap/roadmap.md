@@ -50,3 +50,20 @@ API-ключам) может требовать внимания к формул
 и снятию ответственности в зависимости от юрисдикции - стоит свериться
 с кем-то компетентным в этой области перед публичным запуском этой фичи,
 а не откладывать до последнего момента.
+
+
+## Миграции БД (Alembic)
+
+Статус: запланировано, не начато. Сейчас схема управляется через
+Base.metadata.create_all() в app/core/init_db.py, который создаёт только
+отсутствующие таблицы и не добавляет новые колонки к уже существующим
+(на практике это уже вызвало ручной ALTER TABLE для max_position_usd/
+max_open_positions в Subscription при добавлении автоторговли).
+
+Для дальнейшего роста схемы БД нужен Alembic:
+- pip install alembic
+- alembic init migrations, настроить env.py на app.core.db.Base.metadata
+  и на database_url из Settings
+- Каждое изменение моделей в db_models.py оформляется миграцией
+  (alembic revision --autogenerate), а не ручным ALTER TABLE
+- init_db.py со временем заменяется на alembic upgrade head
