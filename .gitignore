@@ -1,8 +1,26 @@
-﻿.venv/
+# Python
+.venv/
+venv/
 __pycache__/
 *.pyc
+.pytest_cache/
+
+# Секреты — никогда не коммитить
 .env
+*.env
+!.env.example
+
+# Данные и логи
+backend/data/
+*.log
+
+# Локальные ярлыки запуска Windows
+scripts/*.lnk
+
+# Прочее
 node_modules/
 dist/
 build/
 .DS_Store
+.idea/
+.vscode/

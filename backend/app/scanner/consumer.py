@@ -44,7 +44,7 @@ class ScannerConsumer:
         await self._ensure_groups()
         streams = {self._stream_key(s): ">" for s in self._settings.symbols}
 
-        logger.info("Scanner consumer ???????, ??????: %s", list(streams.keys()))
+        logger.info("Scanner consumer запущен, стримы: %s", list(streams.keys()))
 
         while True:
             response = await self._redis.xreadgroup(
@@ -61,7 +61,7 @@ class ScannerConsumer:
                         for signal in signals:
                             await self._publish_signal(signal)
                     except Exception:
-                        logger.exception("?????? ????????? ????????? %s", message_id)
+                        logger.exception("Ошибка обработки сообщения %s", message_id)
                     finally:
                         await self._redis.xack(stream_key, CONSUMER_GROUP, message_id)
 
@@ -84,7 +84,7 @@ class ScannerConsumer:
 
         was_set = await self._redis.set(f"dedup:{signal.dedup_key}", "1", nx=True, ex=3600)
         if not was_set:
-            logger.debug("?????? %s ??? ????????????, ??????????", signal.dedup_key)
+            logger.debug("Сигнал %s уже опубликован, пропускаем", signal.dedup_key)
             return
 
         await self._redis.xadd(
@@ -104,7 +104,7 @@ class ScannerConsumer:
             },
         )
         logger.info(
-            "??????: %s %s %s @ %s (SL %s / TP %s)",
+            "Сигнал: %s %s %s @ %s (SL %s / TP %s)",
             signal.symbol, signal.side.value, signal.strategy, signal.entry,
             signal.stop_loss, signal.take_profit,
         )

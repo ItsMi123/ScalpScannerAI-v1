@@ -1,4 +1,4 @@
-import uuid
+import hashlib
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -59,7 +59,7 @@ class FakeoutEmaStrategy(Strategy):
         dedup_key = f"{symbol}:{timeframe}:{self.name}:{open_time}"
 
         return Signal(
-            id=str(uuid.uuid4()),
+            id=hashlib.sha1(dedup_key.encode()).hexdigest()[:16],
             symbol=symbol,
             timeframe=timeframe,
             side=SignalSide.LONG,

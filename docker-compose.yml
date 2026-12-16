@@ -1,10 +1,25 @@
-﻿version: "3.9"
 services:
+  api:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: backend/.env
+        required: false
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - ./backend/data:/app/data   # кэш истории свечей между перезапусками
+    depends_on:
+      - redis
+    restart: unless-stopped
+
   redis:
     image: redis:7-alpine
     ports:
       - "6379:6379"
-  postgres:
+
+  postgres:   # нужен только воркерам delivery/execution, скринеру — нет
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: scalpscanner
@@ -12,3 +27,4 @@ services:
       POSTGRES_DB: scalpscanner
     ports:
       - "5432:5432"
+    profiles: ["full"]

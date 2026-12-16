@@ -22,7 +22,7 @@ class RiskManager:
 
     async def check(self, symbol: str) -> bool:
         if await self.is_circuit_open():
-            logger.warning("Circuit breaker ??????? - ?????? ?? %s ????????????", symbol)
+            logger.warning("Circuit breaker включён — сигнал по %s заблокирован", symbol)
             return False
 
         counter_key = f"risk:rate:{symbol}"
@@ -31,7 +31,7 @@ class RiskManager:
             await self._redis.expire(counter_key, 3600)
 
         if count > self._max_per_hour:
-            logger.warning("???????? ????? ???????? ?? %s: %s > %s ?? ???", symbol, count, self._max_per_hour)
+            logger.warning("Превышен лимит сигналов по %s: %s > %s за час", symbol, count, self._max_per_hour)
             return False
 
         return True

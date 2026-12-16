@@ -30,7 +30,7 @@ class ScannerEngine:
             try:
                 signal = strategy.evaluate(candle.symbol, candle.timeframe, df)
             except Exception:
-                logger.exception("?????? ? ????????? %s ??? %s", strategy.name, candle.symbol)
+                logger.exception("Ошибка в стратегии %s для %s", strategy.name, candle.symbol)
                 continue
             if signal is not None:
                 signals.append(signal)

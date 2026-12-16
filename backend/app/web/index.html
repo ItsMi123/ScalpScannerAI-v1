@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ScalpScanner — скринер Bybit</title>
+<link rel="stylesheet" href="/style.css">
+<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">◆</span> ScalpScanner <span class="muted">Bybit USDT-фьючерсы</span></div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="screener" class="active">Скринер</button>
+    <button data-tab="signals">Сигналы <span class="badge" id="sig-count" hidden>0</span></button>
+    <button data-tab="chart">График</button>
+    <button data-tab="backtest">Бэктест</button>
+  </nav>
+  <div class="status" id="status">
+    <span class="pill" id="st-market" title="Данные Bybit">● Bybit</span>
+    <span class="pill" id="st-scan" title="Сканер сигналов">● Сканер</span>
+    <span class="pill" id="st-redis" title="Redis (необязательно)">● Redis</span>
+    <span class="pill" id="st-tg" title="Telegram-уведомления">● Telegram</span>
+  </div>
+</header>
+
+<main>
+  <!-- ============ СКРИНЕР ============ -->
+  <section id="tab-screener" class="tab active">
+    <div class="toolbar">
+      <input id="scr-search" type="search" placeholder="Поиск монеты…" autocomplete="off">
+      <label>Оборот 24ч от
+        <select id="scr-turnover">
+          <option value="0">любой</option>
+          <option value="1000000">$1M</option>
+          <option value="10000000" selected>$10M</option>
+          <option value="50000000">$50M</option>
+          <option value="100000000">$100M</option>
+          <option value="500000000">$500M</option>
+        </select>
+      </label>
+      <label class="check"><input id="scr-only-signals" type="checkbox"> только с сигналом</label>
+      <span class="spacer"></span>
+      <span class="muted" id="scr-info">загрузка…</span>
+    </div>
+    <div class="table-wrap">
+      <table class="grid" id="scr-table">
+        <thead><tr>
+          <th data-key="rank" class="num">#</th>
+          <th data-key="symbol">Монета</th>
+          <th data-key="price" class="num">Цена</th>
+          <th data-key="change_1h_pct" class="num">1ч</th>
+          <th data-key="change_24h_pct" class="num">24ч</th>
+          <th data-key="turnover_24h" class="num sorted-desc">Оборот 24ч</th>
+          <th data-key="volatility_24h_pct" class="num">Волат. 24ч</th>
+          <th data-key="funding_rate_pct" class="num">Фандинг</th>
+          <th data-key="open_interest_usd" class="num">Откр. интерес</th>
+          <th data-key="signal_time">Последний сигнал</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ СИГНАЛЫ ============ -->
+  <section id="tab-signals" class="tab">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Сканер сигналов</h2>
+        <span class="muted" id="scan-line"></span>
+      </div>
+      <div class="form-row">
+        <label class="check"><input type="checkbox" id="scan-enabled"> включён</label>
+        <label>Таймфрейм
+          <select id="scan-interval">
+            <option value="5">5м</option><option value="15">15м</option><option value="30">30м</option>
+            <option value="60">1ч</option><option value="240">4ч</option><option value="D">1д</option>
+          </select>
+        </label>
+        <label>Топ монет <input type="number" id="scan-top" min="1" max="200" step="1"></label>
+        <label>Оборот от, $ <input type="number" id="scan-turnover" min="0" step="1000000"></label>
+        <span class="spacer"></span>
+        <button id="scan-save">Сохранить</button>
+        <button id="scan-now" class="primary">Сканировать сейчас</button>
+      </div>
+      <div class="form-row" id="scan-strats"></div>
+      <div class="hint">Сканер проверяет монеты на закрытии каждой свечи. Сделок не открывает — только показывает сигналы
+        (и шлёт в Telegram, если в <code>backend/.env</code> заданы <code>TG_BOT_TOKEN</code> и <code>TG_CHAT_ID</code>).
+        Настройки действуют до перезапуска; постоянные — в <code>.env</code>.</div>
+      <div class="errors" id="scan-errors"></div>
+    </div>
+    <div class="toolbar">
+      <label class="check"><input type="checkbox" id="sig-sound"> звук при новом сигнале</label>
+      <label class="check"><input type="checkbox" id="sig-notify"> уведомления браузера</label>
+      <span class="spacer"></span>
+      <span class="muted" id="sig-info"></span>
+    </div>
+    <div class="table-wrap">
+      <table class="grid" id="sig-table">
+        <thead><tr>
+          <th>Время</th><th>Монета</th><th>ТФ</th><th>Стратегия</th><th>Сторона</th>
+          <th class="num">Вход</th><th class="num">Стоп</th><th class="num">Тейк</th><th class="num">R:R</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="empty" id="sig-empty">Сигналов пока нет. Они появятся на закрытии ближайшей свечи — или нажмите «Сканировать сейчас».</div>
+    </div>
+  </section>
+
+  <!-- ============ ГРАФИК ============ -->
+  <section id="tab-chart" class="tab">
+    <div class="toolbar">
+      <input id="ch-symbol" list="symbols-list" value="BTCUSDT" autocomplete="off" class="sym-input">
+      <datalist id="symbols-list"></datalist>
+      <select id="ch-interval">
+        <option value="5">5м</option><option value="15">15м</option><option value="30">30м</option>
+        <option value="60" selected>1ч</option><option value="240">4ч</option><option value="D">1д</option>
+      </select>
+      <select id="ch-strategy"></select>
+      <button id="ch-load" class="primary">Показать</button>
+      <span class="spacer"></span>
+      <span class="muted" id="ch-info"></span>
+    </div>
+    <div class="chart-legend" id="ch-legend"></div>
+    <div id="chart" class="chart"></div>
+    <div class="hint">Стрелки — сделки стратегии на этих ~1000 свечах (зелёная — закрылась по тейку, красная — по стопу),
+      с теми же правилами, что в бэктесте. Пунктиры — стоп и тейк последнего сигнала по монете.</div>
+  </section>
+
+  <!-- ============ БЭКТЕСТ ============ -->
+  <section id="tab-backtest" class="tab">
+    <div class="bt-layout">
+      <form class="panel bt-form" id="bt-form" novalidate>
+        <h2>Параметры</h2>
+        <label>Монеты (через запятую)<input id="bt-symbols" value="BTCUSDT,ETHUSDT,SOLUSDT,BNBUSDT,AVAXUSDT"></label>
+        <div class="two">
+          <label>Таймфрейм
+            <select id="bt-interval">
+              <option value="5">5м</option><option value="15">15м</option><option value="30">30м</option>
+              <option value="60" selected>1ч</option><option value="240">4ч</option><option value="D">1д</option>
+            </select>
+          </label>
+          <label>Дней истории<input id="bt-days" type="number" value="365" min="7" step="1"></label>
+        </div>
+        <label>Стратегия<select id="bt-strategy"></select></label>
+        <div class="muted small" id="bt-strat-desc"></div>
+        <div id="bt-params" class="params"></div>
+        <h3>Исполнение</h3>
+        <div class="two">
+          <label>Комиссия за сторону, %<input id="bt-fee" type="number" value="0.055" step="0.005" min="0"></label>
+          <label>Проскальзывание, %<input id="bt-slip" type="number" value="0.02" step="0.01" min="0"></label>
+        </div>
+        <div class="two">
+          <label>Размер позиции
+            <select id="bt-sizing">
+              <option value="risk">риск % от депозита</option>
+              <option value="fixed">фиксированный, $</option>
+            </select>
+          </label>
+          <label id="bt-risk-wrap">Риск на сделку, %<input id="bt-risk" type="number" value="1" step="0.1" min="0.1"></label>
+          <label id="bt-fixed-wrap" hidden>Сумма позиции, $<input id="bt-fixed" type="number" value="300" step="10" min="1"></label>
+        </div>
+        <div class="two">
+          <label>Депозит на монету, $<input id="bt-equity" type="number" value="1000" step="100" min="10"></label>
+          <label>Макс. свечей в сделке<input id="bt-maxbars" type="number" value="0" step="1" min="0" title="0 — без ограничения"></label>
+        </div>
+        <button type="submit" class="primary wide" id="bt-run">Запустить бэктест</button>
+        <div class="muted small" id="bt-progress"></div>
+      </form>
+
+      <div class="bt-results" id="bt-results">
+        <div class="empty big">Задайте параметры и запустите бэктест. Первый запуск качает историю с Bybit
+          (может занять минуту), дальше она берётся из кэша <code>backend/data/klines</code>.</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot muted">Сигналы и бэктест — инструмент анализа, а не инвестиционная рекомендация. Результат на истории не гарантирует результата в будущем.</footer>
+
+<script src="/app.js"></script>
+</body>
+</html>
